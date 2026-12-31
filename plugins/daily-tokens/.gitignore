@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.csv
+*.jsonl
+*.jsonl.zst
+*.sqlite*
+rollouts.json
+*.html
+!skills/daily-tokens/assets/dashboard.html
+*.png
+!examples/preview.png
+*.tmp
+/.check/

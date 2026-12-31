@@ -1,0 +1,4 @@
+interface:
+  display_name: "每日 Token 用量"
+  short_description: "按项目、模型和日期查看本机 Codex 的 Token 用量、占比与每日趋势"
+  default_prompt: "用 $daily-tokens 查看我每个项目及各模型的 Token 用量。"

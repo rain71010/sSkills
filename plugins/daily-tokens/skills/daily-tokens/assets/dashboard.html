@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>每日 Token 用量 · Codex</title>
+<style>
+:root{
+  --bg:#f5f7f7;--paper:#fff;--ink:#182826;--sub:#62716f;--line:#e2e8e6;--soft:#f1f5f4;
+  --green:#00765f;--solid:#00997b;--light:#a2ded0;--tint:#e0f6ee;
+  --cache:#25b797;--fresh:#5085db;--out:#e9a13d;--warn:#945100;--ring:#027e70;
+  --shadow:0 2px 4px #17322a04;--radius:17px;
+}
+@media(prefers-color-scheme:dark){
+  :root{--bg:#101716;--paper:#18211f;--ink:#ecf6f3;--sub:#a2b4b1;--line:#303d3a;--soft:#222f2c;
+  --green:#71e8cb;--solid:#42d9b7;--light:#3f8c7d;--tint:#193f35;--warn:#ffbb68;--ring:#70e1cd}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,p,dl,dd{margin:0}
+h1{font-size:28px;letter-spacing:-.7px}
+h2{font-size:17px;letter-spacing:-.3px}
+button{font:inherit;cursor:pointer;color:inherit;background:none;border:none;padding:0}
+button:disabled{cursor:default;opacity:.32}
+button:focus-visible,summary:focus-visible,select:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
+button svg,.icon{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1220px;width:92%;margin:auto}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.muted{color:var(--sub);font-size:13px}
+header{background:var(--paper);border-bottom:1px solid var(--line)}
+.nav{height:68px}
+.brand{gap:11px;font-size:18px;font-weight:650;letter-spacing:-.4px}
+.brand small{color:var(--sub);font-weight:500;font-size:14px;letter-spacing:0}
+.slash{font-weight:400;font-size:15px;color:var(--sub);opacity:.45}
+.logo{width:32px;height:32px;display:block}
+.action{padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--paper);font-size:13px;font-weight:500;gap:7px}
+.action:hover,.arrows button:hover:enabled,tbody tr:hover{background:var(--soft)}
+.navRight{gap:12px}
+[hidden]{display:none!important}
+#badge{color:var(--green);background:var(--tint);border-radius:6px;font-size:12px;font-weight:600;letter-spacing:0;padding:3px 8px}
+#reset{color:var(--green);font-size:12px;font-weight:600;white-space:nowrap}
+#reset:hover{text-decoration:underline}
+#stamp{gap:6px;font-size:12px}
+main{padding:30px 0}
+.heading{flex-wrap:wrap;gap:18px}
+.filters{gap:8px;max-width:100%}
+.filters select{background:var(--paper);border:1px solid var(--line);border-radius:9px;color:var(--green);font:600 13px "Segoe UI","Microsoft YaHei",sans-serif;padding:8px 10px;cursor:pointer;max-width:178px;min-width:0;text-overflow:ellipsis}
+.controls,.range{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.period{padding:4px;background:var(--line);border-radius:10px;gap:1px}
+.period button{border-radius:7px;color:var(--sub);padding:6px 16px;min-width:60px;font-size:13px}
+.period button[aria-pressed=true]{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:0 1px 4px #18252117}
+.period button:hover{color:var(--green)}
+.arrows{gap:6px}
+.arrows button:not(#dates){border:1px solid var(--line);border-radius:8px;background:var(--paper);height:31px;width:31px;display:grid;place-items:center}
+.previous{transform:rotate(180deg)}
+#dates{font-size:13px;font-weight:500;white-space:nowrap;padding:6px 4px;gap:6px;border-radius:6px}
+#dates:hover,#dates[aria-pressed=true]{color:var(--green)}
+dialog{color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:23px;width:min(410px,94vw);box-shadow:0 20px 70px #07171032}
+dialog::backdrop{background:#09171755}
+dialog form{display:grid;gap:18px}
+.dateFields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input[type=date]{font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:7px;width:100%;min-width:0;padding:8px;margin-top:5px}
+.dateFields label{min-width:0}
+.dialogButtons{justify-content:flex-end}
+.primary{background:#00765f;color:white;border-color:transparent}
+.primary:hover{background:#005e4c}
+.quick button{font-size:13px;color:var(--green);padding:5px 10px;background:var(--tint);border-radius:6px}
+.quick{flex-wrap:wrap}
+.panel{border:1px solid var(--line);border-radius:var(--radius);background:var(--paper);box-shadow:var(--shadow);margin-top:20px}
+.metrics{display:grid;grid-template-columns:1.18fr repeat(3,1fr);overflow:hidden}
+.metric{padding:23px 9%;position:relative;min-width:0}
+.metric:nth-child(n+3):before{content:"";position:absolute;top:24%;bottom:24%;left:0;width:1px;background:var(--line)}
+.metric:first-child{background:#094c40;color:#fff;isolation:isolate}
+.metric:first-child .muted{color:#d0eee6}
+.metric:first-child .hint{color:#94e5cf}
+#spark{position:absolute;right:0;left:0;bottom:0;width:100%;height:42%;z-index:-1}
+.metric strong,#selectedTotal{display:block;font:600 clamp(23px,2.38vw,33px)/1.25 "Segoe UI",Arial,sans-serif;letter-spacing:-1px;margin:7px 0 8px}
+.hint{font-size:12px;color:var(--sub)}
+.modelHeading{padding:18px 26px 15px;flex-wrap:wrap}
+.modelHeading .muted{font-size:12px}
+.sections{border-radius:10px;background:var(--soft);padding:3px;display:flex}
+.sections button{padding:6px 14px;color:var(--sub);font-size:14px;font-weight:600;border-radius:8px;white-space:nowrap}
+.sections button[aria-pressed=true]{background:var(--paper);color:var(--green);box-shadow:0 1px 4px #18372d20}
+.sections button:hover{color:var(--green)}
+.modelTools{gap:20px}
+#exportGroups{color:var(--green);gap:6px;font-size:13px}
+#exportGroups:hover{text-decoration:underline}
+.comparison th,.comparison td{padding-top:9px;padding-bottom:9px}
+.comparison th{position:static}
+.comparison tbody tr{cursor:pointer}
+.comparison tbody tr:hover{background:var(--soft)}
+.modelName{font-weight:600;text-align:left;gap:9px;white-space:normal;overflow-wrap:anywhere;max-width:230px;line-height:1.5}
+.modelName[aria-pressed=true]::after{content:"✓";color:var(--green);font-size:12px}
+.modelName i,.tipName i{width:10px;height:10px;flex:none;background:var(--accent);border-radius:50%}
+.modelName small{color:var(--sub);font-weight:400}
+.share{justify-content:flex-end;font-size:12px}
+.track{width:clamp(65px,8vw,112px);border-radius:5px;height:7px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;border-radius:5px;background:var(--accent)}
+.share b{font-weight:500;min-width:42px}
+.comparison .modelDay{color:var(--green);font-weight:600}
+.comparison .zero{color:var(--sub);font-weight:400}
+#comparison .tableWrap{max-height:485px}
+.comparison thead th{position:sticky;top:0;z-index:1}
+.comparison tbody tr.chosen:hover{background:var(--tint)}
+.modelTools .switch{padding-right:18px;border-right:1px solid var(--line)}
+.trend{display:grid;grid-template-columns:minmax(0,1fr) 307px;overflow:hidden}
+#activeLabel{font-weight:600;color:var(--green);max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chartPanel,aside{padding:24px 26px;min-width:0}
+.switch{font-size:13px;color:var(--sub);gap:8px}
+.switch i{width:32px;height:18px;border-radius:10px;background:#b4c0be;display:flex;align-items:center;padding:3px}
+.switch i:before{content:"";height:12px;width:12px;background:white;border-radius:50%}
+.switch[aria-checked=true]{color:var(--green)}
+.switch[aria-checked=true] i{background:var(--solid);justify-content:flex-end}
+.graph{margin:33px 0 32px 50px;position:relative;height:225px}
+.grid{position:absolute;inset:0}
+.guide{position:absolute;width:100%;border-top:1px dashed var(--line)}
+.guide:first-child{border-top-style:solid}
+.guide span{position:absolute;right:calc(100% + 12px);transform:translateY(-55%);color:var(--sub);font:12px "Segoe UI",sans-serif;white-space:nowrap}
+#bars{position:relative;display:flex;height:100%}
+.bar{flex:1;position:relative;display:flex;justify-content:center;align-items:end;min-width:0;border-radius:5px}
+.column{width:66%;max-width:48px;border-radius:5px 5px 0 0;display:flex;flex-direction:column-reverse;overflow:hidden;opacity:.8}
+.bar:hover .column,.bar[aria-pressed=true] .column{opacity:1}
+.bar[aria-pressed=true] .column{box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--green)}
+.bar[aria-pressed=true] .column:empty{box-shadow:none}
+.bar span{position:absolute;top:calc(100% + 9px);white-space:nowrap;font-size:12px;color:var(--sub)}
+.bar[aria-pressed=true] span,.bar:hover span{color:var(--green);font-weight:650}
+.bar[aria-pressed=true]{background:linear-gradient(0deg,var(--tint),transparent)}
+#tooltip{position:absolute;pointer-events:none;white-space:nowrap;background:#142d28;color:white;border-radius:9px;padding:10px 13px;font-size:12px;box-shadow:0 3px 10px #00181020;z-index:1}
+#tooltip>div{display:flex;gap:18px;justify-content:space-between}
+#tooltip>div+div{margin-top:5px;font-weight:400}
+.tipName{max-width:145px;overflow:hidden;text-overflow:ellipsis}
+.tipName i{display:inline-block;margin-right:7px}
+.chartNote{padding-top:4px;font-size:12px;gap:6px}
+.chartNote svg{width:14px}
+aside{border-left:1px solid var(--line)}
+#dateLabel{font-weight:600;font-size:15px}
+#dayKind{color:var(--green);font-size:12px;background:var(--tint);padding:3px 8px;border-radius:6px}
+#selectedTotal{font-size:29px;display:inline-block;margin:13px 0 0}
+#split{display:flex;border-radius:6px;overflow:hidden;height:10px;background:var(--soft);margin:19px 0 17px}
+.cache{background:var(--cache)}
+.fresh{background:var(--fresh)}
+.out{background:var(--out)}
+dl{font-size:13px}
+dl div{display:flex;justify-content:space-between;align-items:center;padding:6px 0}
+dt{color:var(--sub);display:flex;align-items:center;gap:9px}
+dt i{width:9px;height:9px;border-radius:3px}
+dd{font-weight:600}
+#cacheRow.excluded{text-decoration:line-through;opacity:.62}
+.minor{border-top:1px solid var(--line);padding-top:11px;margin-top:10px;font-size:12px}
+.minor dd{color:var(--sub);font-weight:500}
+.tableTitle{padding:21px 26px 16px}
+#tableMode{max-width:70%;text-align:right;overflow-wrap:anywhere}
+.tableWrap{overflow:auto;max-height:475px}
+table{border-collapse:separate;border-spacing:0;width:100%;text-align:right;font-size:13px;white-space:nowrap}
+th,td{padding:12px 20px;border-bottom:1px solid var(--line)}
+th{background:var(--soft);position:sticky;top:0;font-size:12px;color:var(--sub);font-weight:500}
+th:first-child,td:first-child{text-align:left;padding-left:26px}
+th:last-child,td:last-child{padding-right:26px}
+tbody tr:last-child td{border-bottom:none}
+td span{padding-left:10px;color:var(--sub);font-size:12px}
+td:nth-child(2){font-weight:650}
+tr.chosen{background:var(--tint);color:var(--green)}
+.details{overflow:hidden}
+summary{cursor:pointer;font-weight:500;width:fit-content}
+details{padding:19px 3px;color:var(--sub);font-size:13px;line-height:1.9}
+details p{margin:7px 0}
+#alert{margin-top:18px;color:var(--warn);border-left:3px solid var(--warn);padding:5px 10px}
+@media(max-width:1130px){
+  .controls,.heading{gap:12px}
+  .filters select{max-width:155px}
+  .comparison th,.comparison td{padding-left:9px;padding-right:9px}
+  .comparison th:first-child,.comparison td:first-child{padding-left:16px}
+  .comparison th:last-child,.comparison td:last-child{padding-right:16px}
+}
+@media(max-width:990px){
+  .controls{gap:14px}
+  .range{width:100%}
+  .trend{grid-template-columns:minmax(0,1fr) 255px}
+  .chartPanel,aside{padding:21px 18px}
+  .wrap{width:95%}
+  .metric{padding:21px 6%}
+  .metric strong{font-size:2.45vw}
+  .range{gap:12px}
+  .period button{padding:6px 12px;min-width:54px}
+  .comparison .extra{display:none}
+  .comparison .modelName{max-width:170px}
+  .modelHeading{padding:16px 18px}
+  .modelName small{display:none}
+}
+@media(max-width:800px){
+  .trend{display:block}
+  aside{border-left:0;border-top:1px solid var(--line)}
+  .metrics{grid-template-columns:1fr 1fr}
+  .metric strong{font-size:clamp(20px,4.25vw,28px)}
+  .metric:nth-child(3):before{display:none}
+  .metric:nth-child(n+3){border-top:1px solid var(--line)}
+  .controls{gap:12px}
+  .range{width:100%}
+  main{padding:19px 0}
+  .nav{height:57px}
+  #stamp{display:none}
+  .wrap{width:93%}
+  h1{font-size:23px}
+  .panel{margin-top:14px}
+  .graph{height:185px}
+  .tableTitle{padding:18px}
+  #tooltip{display:none}
+  .modelHeading .muted,.track{display:none}
+  .modelHeading{gap:8px}
+  .modelTools{gap:12px}
+  .modelTools .switch{padding-right:12px}
+  .comparison th,.comparison td{font-size:12px}
+}
+@media(max-width:620px){
+  .brand small,.slash{display:none}
+  .navRight{gap:6px}
+  .navRight .action{font-size:12px;padding:7px;gap:4px}
+  .navRight .action svg{display:none}
+  #badge{font-size:11px;padding:2px 5px}
+  #comparison .tableWrap{max-height:420px}
+  .modelHeading{padding:14px}
+  .modelTools .switch,#exportGroups{font-size:12px}
+  .heading{width:100%}
+  .filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:100%}
+  .filters select{max-width:100%;padding:7px;font-size:12px}
+  .sections button{font-size:13px;padding:6px 9px}
+  .modelTools{gap:8px}
+  .modelTools .switch{padding-right:8px}
+  .modelTools .switch i{width:28px}
+  .comparison,.comparison tbody{display:block}
+  .comparison thead{display:none}
+  .comparison tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;padding:10px 14px;border-top:1px solid var(--line);align-items:center}
+  .comparison tbody tr td{border:0;padding:0;min-width:0}
+  .comparison .modelName{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  .comparison tbody td:nth-child(2){font-size:14px}
+  .comparison .pct{grid-column:1/-1;grid-row:2}
+  .comparison .track{display:block;flex:1;height:5px}
+  .comparison .modelDay{text-align:left}
+  .comparison .modelDay,.comparison .lifetime{font-size:11px;font-weight:400}
+  .comparison td[data-label]:before{content:attr(data-label) " ";color:var(--sub);font-weight:400;font-size:11px}
+  .range{flex-direction:column-reverse;align-items:stretch;gap:9px}
+  .arrows{justify-content:space-between}
+  .period button{flex:1}
+  .metric{padding:15px 12px}
+  .metric strong{letter-spacing:-.5px;font-size:clamp(16px,4.7vw,24px)}
+  .metric .muted,.hint{font-size:11px}
+  .brand{gap:8px;font-size:17px}
+  .graph{margin-left:40px;margin-right:4px}
+  .guide span{font-size:10px;right:calc(100% + 7px)}
+  .bar span{font-size:10px}
+  .action{padding:6px 10px}
+  th,td{padding:11px 12px}
+  th:first-child,td:first-child{padding-left:16px}
+  .period button{white-space:nowrap;min-width:0}
+  .bar:last-child span{right:0}
+  .chartPanel{padding:18px 14px}
+  .chartNote{font-size:11px}
+}
+@media(max-width:395px){
+  .brand{font-size:15px;gap:5px}
+  .brand .logo{width:25px;height:25px}
+  .dateFields{grid-template-columns:1fr}
+  .navRight .action{padding:6px 4px;font-size:11px}
+  .sections{width:100%}
+  .modelHeading>div{width:100%;justify-content:space-between}
+  .sections button{flex:1}
+  .modelTools .switch{border:0}
+}
+</style>
+<header>
+  <div class="wrap row between nav">
+    <div class="row brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="9" fill="#094c40"/>
+        <path d="M9 22v-5m7 5V9m7 13V13" fill="none" stroke="#94f6ce" stroke-linecap="round" stroke-width="3.4"/>
+      </svg>
+      Codex <span class="slash">/</span> <small>本机统计</small><span id="badge" hidden></span>
+    </div>
+    <div class="row navRight">
+      <span class="row muted" id="stamp">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span id="updated"></span>
+      </span>
+      <button class="row action" id="share" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4 4 7 8 9 4-2 8-5 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+        匿名副本
+      </button>
+      <button class="row action" id="download">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+        导出每日 CSV
+      </button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="controls">
+    <div class="row heading">
+      <h1>每日 Token 用量</h1>
+      <div class="row filters">
+        <select id="project" aria-label="按项目筛选用量和趋势"><option value="">全部项目</option></select>
+        <select id="model" aria-label="按模型筛选用量和趋势"><option value="">全部模型</option></select>
+      </div>
+    </div>
+    <div class="range">
+      <div class="row arrows">
+        <button id="back" aria-label="上一时段"><svg class="previous" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+        <button id="dates" class="row" aria-haspopup="dialog" title="选择日期范围">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>
+          <span id="rangeText"></span>
+        </button>
+        <button id="forward" aria-label="下一时段"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+      </div>
+      <div class="row period" role="group" aria-label="选择时间范围">
+        <button data-days="7">7 天</button><button data-days="14">14 天</button><button data-days="30">30 天</button><button data-days="0">全部</button>
+      </div>
+    </div>
+  </div>
+  <div id="alert" role="status" hidden></div>
+  <div class="metrics panel">
+    <section class="metric">
+      <div class="muted" id="todayLabel">今日用量</div><strong id="today"></strong>
+      <div class="hint" id="cutoff"></div>
+      <svg id="spark" viewBox="0 0 300 68" preserveAspectRatio="none" aria-hidden="true"></svg>
+    </section>
+    <section class="metric">
+      <div class="muted">期间合计</div><strong id="sum"></strong><div id="daysUsed" class="hint"></div>
+    </section>
+    <section class="metric">
+      <div class="muted">日均用量</div><strong id="mean"></strong><div id="denom" class="hint"></div>
+    </section>
+    <section class="metric">
+      <div class="muted">单日峰值</div><strong id="max"></strong><div id="peakDate" class="hint"></div>
+    </section>
+  </div>
+  <section class="panel details" id="comparison" aria-label="项目与模型对比">
+    <div class="row between modelHeading">
+      <div class="row">
+        <div class="sections" role="group" aria-label="选择对比方式">
+          <button data-group="project">项目用量</button><button data-group="model">模型用量</button>
+        </div>
+        <span class="muted" id="compareHint"></span>
+      </div>
+      <div class="row modelTools">
+        <button id="exclude" role="switch" aria-checked="false" class="row switch"><i></i>排除缓存</button>
+        <button class="row" id="exportGroups">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span id="exportLabel"></span>
+        </button>
+      </div>
+    </div>
+    <div class="tableWrap">
+      <table class="comparison" aria-label="分组统计 Token 用量">
+        <thead><tr><th id="groupHead">项目</th><th>期间合计</th><th>期间占比</th><th class="extra">缓存命中</th><th class="extra">输出</th><th id="dayHead">当日用量</th><th>历史累计</th></tr></thead>
+        <tbody id="compareRows"></tbody>
+      </table>
+    </div>
+  </section>
+  <div class="trend panel">
+    <section class="chartPanel">
+      <div class="row between">
+        <h2>每日趋势</h2>
+        <div class="row" style="max-width:72%;justify-content:flex-end">
+          <span id="activeLabel" class="muted" style="max-width:100%"></span>
+          <button id="reset" hidden>清空筛选</button>
+        </div>
+      </div>
+      <div class="graph">
+        <div class="grid" id="grid"></div>
+        <div id="bars" role="group" aria-label="每日用量，按左右键切换日期"></div>
+        <div id="tooltip" hidden></div>
+      </div>
+      <p class="muted row chartNote">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></svg>
+        <span id="chartNote"></span>
+      </p>
+    </section>
+    <aside aria-label="当日明细" aria-live="polite">
+      <div class="row between"><span id="dateLabel"></span><span id="dayKind"></span></div>
+      <strong id="selectedTotal"></strong> <span class="muted">Tokens</span>
+      <div id="split"><i class="cache"></i><i class="fresh"></i><i class="out"></i></div>
+      <dl>
+        <div id="cacheRow"><dt><i class="cache"></i>缓存命中</dt><dd id="cache"></dd></div>
+        <div><dt><i class="fresh"></i>未缓存输入</dt><dd id="fresh"></dd></div>
+        <div><dt><i class="out"></i>输出</dt><dd id="out"></dd></div>
+        <div class="minor"><dt>输入合计（含缓存）</dt><dd id="inputs"></dd></div>
+        <div class="muted"><dt>输入缓存命中率</dt><dd id="hitRate"></dd></div>
+        <div class="muted"><dt>输出中的推理</dt><dd id="reason"></dd></div>
+      </dl>
+    </aside>
+  </div>
+  <section class="details panel">
+    <div class="row between tableTitle"><h2>每日明细</h2><span class="muted" id="tableMode"></span></div>
+    <div class="tableWrap">
+      <table aria-label="逐日用量">
+        <thead><tr><th>日期</th><th id="totalHead">合计</th><th>输入合计</th><th>缓存命中</th><th>未缓存输入</th><th>输出</th><th>推理输出</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+  <details>
+    <summary>统计口径与更新时间</summary>
+    <p id="coverage"></p>
+    <p>模型名取自每次响应的用量记录，缺少时采用该轮的模型设置。无法确定的记录归入「未知模型」。自动审核与上下文压缩用量均计入。较早的日志使用累计快照的增量。</p>
+    <p>项目优先按 Codex 当前的会话分配统计，子会话继承主会话的项目。未找到分配时按项目根目录或工作文件夹归类。「无项目」表示未加入项目的会话，「未知项目」表示没有足够的归属信息。</p>
+    <p>项目表按当前模型比较所有项目，模型表按当前项目比较所有模型。期间占比以当前表的期间合计之和为分母。历史累计覆盖本机全部可用日期。点击日期柱形可切换表中的当日用量。</p>
+    <p>每日 CSV 导出当前筛选结果。项目或模型 CSV 按日期导出当前对比表中有用量的分组。</p>
+    <p>合计为输入加输出。缓存命中已计入输入，推理已计入输出。启用「排除缓存」后，看板合计会扣除缓存命中的输入，明细仍保留原始分项。导出文件包含两种合计。</p>
+    <p>按本机时区和每次用量记录的时间归日。无记录的日期在图中按 0 展示，也计入日均天数。缺失的日志和其他设备的活动可能未计入。此处用量不能直接换算成费用或剩余额度。</p>
+    <p>这是离线快照。在 Codex 中再次调用「每日 Token 用量」或双击项目里的「查看每日用量.cmd」即可重新统计。点击日期范围可选择起止日期，含首尾两天。</p>
+  </details>
+</main>
+<dialog id="datePicker" aria-labelledby="dateTitle">
+  <form id="dateForm">
+    <h2 id="dateTitle">选择日期范围</h2>
+    <div class="row quick">
+      <button type="button" data-quick="today">今天</button>
+      <button type="button" data-quick="week">本周</button>
+      <button type="button" data-quick="month">本月</button>
+      <button type="button" data-quick="lastMonth">上月</button>
+    </div>
+    <div class="dateFields">
+      <label>开始日期<input type="date" id="fromDate" required></label>
+      <label>结束日期<input type="date" id="toDate" required></label>
+    </div>
+    <div class="row dialogButtons">
+      <button type="button" class="action" data-close>取消</button>
+      <button class="action primary">应用日期</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="shareDialog" aria-labelledby="shareTitle">
+  <form method="dialog">
+    <h2 id="shareTitle">导出匿名看板</h2>
+    <p class="muted">将所有项目名替换成编号，保留完整历史日期、模型名、用量和会话数量。当前筛选不限制副本范围。</p>
+    <p class="muted">副本保存在本机。分享前，请确认这些统计信息可以公开。</p>
+    <div class="row dialogButtons">
+      <button type="button" class="action" data-close>取消</button>
+      <button class="action primary" id="saveCopy">下载 HTML</button>
+    </div>
+  </form>
+</dialog>
+<script id="usage" type="application/json">__USAGE_DATA__</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const show = (id, value) => { $(id).textContent = value; };
+const data = JSON.parse($("usage").textContent);
+// Capture the static template before any project names enter labels or tables.
+const template = document.documentElement.cloneNode(true);
+template.querySelector("#usage").textContent = "";
+if(data.anonymous || data.demo) {
+  $("badge").hidden = false;
+  show("badge", data.demo ? "演示数据" : "已隐去项目名");
+}
+$("share").hidden = Boolean(data.anonymous);
+const byDay = new Map(data.days.map(d => [d.date, d]));
+const fmt = number => number.toLocaleString("en-US");
+const monthDay = date => date.slice(5).replace("-", "/");
+const dayName = date => "周" + "日一二三四五六"[new Date(date).getUTCDay()];
+const longDate = date => Number(date.slice(5,7)) + "月" + Number(date.slice(8)) + "日 " + dayName(date);
+// Dates have already been localized. Use UTC for date-only arithmetic across DST.
+const ms = 86400000;
+const indexOfDay = date => Date.parse(date) / ms;
+const today = indexOfDay(data.today);
+const earliest = data.days.length ? indexOfDay(data.days[0].date) : today;
+const blank = {total:0,input:0,output:0,cached:0,reasoning:0};
+const palette = ["#158675","#5576d8","#9a66cb","#e39a38","#cd6075","#399cb7","#8da741","#977865"];
+const labels = {project:"项目",model:"模型"};
+const names = {}, colors = {}, filters = {project:"",model:""};
+let group = "project";
+for(const key of Object.keys(labels)) {
+  const totals = data[key+"s"];
+  names[key] = Object.keys(totals).sort((a,b)=>totals[b].total-totals[a].total);
+  colors[key] = new Map(names[key].map((name,i)=>[name,palette[i%palette.length]]));
+  for(const name of names[key]) $(key).add(new Option(name,name));
+  $(key).onchange = e=>filter(key,e.target.value);
+}
+function usage(day,project,model) {
+  if(!day) return blank;
+  if(project) {
+    if(!Object.hasOwn(day.projects,project)) return blank;
+    day=day.projects[project];
+  }
+  if(!model) return day;
+  return Object.hasOwn(day.models,model) ? day.models[model] : blank;
+}
+// Keep the other filter when comparing projects or models.
+function part(day,name) {
+  return group==="project" ? usage(day,name,filters.model) : usage(day,filters.project,name);
+}
+function dayAt(index) {
+  const date = new Date(index * ms).toISOString().slice(0,10);
+  return {date,...usage(byDay.get(date),filters.project,filters.model)};
+}
+let period = 14, end = today, selected = data.today, exclude = false, custom = false;
+let days = [], peak, ranked = [];
+const amount = d => d.total - (exclude ? d.cached : 0);
+const updated = data.generated.slice(0,16).replace("T"," ");
+show("updated","更新于 " + updated);
+show("coverage", "截至 " + updated + "（UTC" + data.generated.slice(-6) + "），共 " + data.sessions + " 个本机会话有用量记录，包含归档及子会话。");
+const notices = data.warnings.slice();
+if (!data.days.length) notices.push("未找到本机 Codex 用量记录，请检查会话目录或使用 Codex 后再刷新。");
+if (notices.length) {
+  $("alert").hidden = false;
+  show("alert",notices.join("。"));
+}
+function filter(key,name) {
+  filters[key] = name;
+  $(key).value = name;
+  $(key).title = name || "全部"+labels[key];
+  render();
+}
+function element(tag,cls,text) {
+  const el = document.createElement(tag);
+  if(cls) el.className = cls;
+  if(text!==undefined) el.textContent = text;
+  return el;
+}
+function comparison() {
+  const label = labels[group], active = filters[group];
+  for(const button of document.querySelectorAll("[data-group]")) {
+    button.setAttribute("aria-pressed",button.dataset.group===group);
+  }
+  const scope = group==="project" ? filters.model : filters.project;
+  show("groupHead",label);
+  show("compareHint",scope ? "统计范围 · "+scope : "点击"+label+"筛选趋势，再次点击恢复全部");
+  show("exportLabel","导出"+label+" CSV");
+  $("exportGroups").title = "导出所选时段内各"+label+"的每日用量";
+  ranked = names[group].map(name=>{
+    const sum = {...blank};
+    for(const day of days) {
+      const values = part(byDay.get(day.date),name);
+      for(const field in sum) sum[field] += values[field];
+    }
+    const lifetime = scope ? data.days.reduce((s,d)=>s+amount(part(d,name)),0)
+                           : amount(data[group+"s"][name]);
+    return {name,sum,total:amount(sum),lifetime};
+  }).sort((a,b)=>b.total-a.total || b.lifetime-a.lifetime);
+  const denominator = ranked.reduce((s,m)=>s+m.total,0);
+  $("comparison").hidden = !names.project.length && !names.model.length;
+  $("compareRows").replaceChildren();
+  for(const {name,sum,total,lifetime} of ranked) {
+    const percent = denominator ? 100*total/denominator : 0;
+    const row = $("compareRows").insertRow();
+    row.dataset.name = name;
+    row.style.setProperty("--accent",colors[group].get(name));
+    row.classList.toggle("chosen",active===name);
+    const button = element("button","row modelName");
+    button.append(element("i"),document.createTextNode(name));
+    if(group==="model" && name==="codex-auto-review") button.append(element("small","","自动审核"));
+    button.setAttribute("aria-pressed",active===name);
+    button.title = active===name ? "恢复全部"+label : "只看 "+name+" 的每日趋势";
+    row.insertCell().append(button);
+    row.onclick = () => {
+      const focusIndex = document.activeElement===button ? row.sectionRowIndex : -1;
+      filter(group,name===active ? "" : name);
+      if(focusIndex>=0) $("compareRows").rows[focusIndex].querySelector("button").focus({preventScroll:true});
+    };
+    const cell = (n,cls,label)=>{
+      const td = row.insertCell();
+      td.className = cls;
+      td.textContent = fmt(n);
+      if(label) td.dataset.label = label;
+      if(!n) td.classList.add("zero");
+      return td;
+    };
+    cell(total,"periodTotal","期间");
+    const share = element("div","row share");
+    const track = element("div","track"), fill = element("i");
+    fill.style.width = percent ? "max(2px,"+percent+"%)" : "0";
+    track.append(fill);
+    share.append(track,element("b","",percent>0 && percent<0.1 ? "<0.1%" : percent.toFixed(1)+"%"));
+    const pct = row.insertCell();
+    pct.className = "pct";
+    pct.append(share);
+    cell(sum.cached,"extra");
+    cell(sum.output,"extra");
+    cell(0,"modelDay");
+    cell(lifetime,"lifetime","累计");
+  }
+}
+function comparisonDay(date) {
+  show("dayHead",monthDay(date)+" 当日");
+  for(const row of $("compareRows").rows) {
+    const td = row.querySelector(".modelDay");
+    const n = amount(part(byDay.get(date),row.dataset.name));
+    td.textContent = fmt(n);
+    td.dataset.label = monthDay(date);
+    td.classList.toggle("zero",!n);
+  }
+}
+function overview() {
+  peak = days.reduce((a,b) => amount(a) > amount(b) ? a : b);
+  const sum = days.reduce((s,d) => s + amount(d),0);
+  const recent = end === today;
+  const active = days.filter(d=>d.total).length;
+  show("todayLabel",recent ? "今日用量" : "期末当日用量");
+  show("today",fmt(amount(days.at(-1))));
+  show("cutoff",recent ? "截至 " + updated.slice(-5) : longDate(days.at(-1).date));
+  show("sum",fmt(sum));
+  show("daysUsed", active + " 天有使用记录");
+  show("mean",fmt(Math.round(sum / days.length)));
+  show("denom","按 " + days.length + " 个自然日计算");
+  show("max",fmt(amount(peak)));
+  show("peakDate",amount(peak) ? longDate(peak.date) : "无用量记录");
+  const max = amount(peak) || 1;
+  const points = days.map((d,i) => [300*i / Math.max(days.length-1,1), 65-amount(d)/max*57].join(",")).join(" ");
+  $("spark").innerHTML = '<polygon points="0,68 '+points+' 300,68" fill="#27d7aa" opacity=".13"/><polyline points="'+points+'" stroke="#48e9c0" stroke-width="1.5" fill="none" opacity=".45"/>';
+}
+function inspect(d) {
+  const total = amount(d);
+  show("dateLabel",longDate(d.date));
+  show("dayKind", !d.total ? "无记录" : d.date === data.today ? "今天" : d === peak ? "峰值" : "当日明细");
+  show("selectedTotal",fmt(total));
+  show("cache",fmt(d.cached));
+  show("fresh",fmt(d.input-d.cached));
+  show("out",fmt(d.output));
+  show("inputs",fmt(d.input));
+  show("hitRate",d.input ? (100*d.cached/d.input).toFixed(1)+"%" : "—");
+  show("reason",fmt(d.reasoning));
+  $("cacheRow").classList.toggle("excluded",exclude);
+  const parts = [exclude ? 0 : d.cached,d.input-d.cached,d.output];
+  [...$("split").children].forEach((el,i)=> el.style.width = (total ? parts[i]/total*100 : 0)+"%");
+}
+function choose(d) {
+  selected = d.date;
+  inspect(d);
+  comparisonDay(d.date);
+  for(const el of $("bars").children) {
+    el.setAttribute("aria-pressed",el.dataset.date===selected);
+  }
+  for(const row of $("rows").children) row.classList.toggle("chosen",row.dataset.date===selected);
+}
+function scale(max) {
+  const raw = Math.max(1,max/4);
+  const unit = 10 ** Math.floor(Math.log10(raw));
+  return unit * [1,1.25,1.5,2,2.5,3,4,5,6,7.5,9,10].find(n=>n*unit>=raw);
+}
+function short(n) {
+  if (n >= 1e8) return +(n/1e8).toFixed(2) + "亿";
+  if (n >= 1e4) return +(n/1e4).toFixed(2) + "万";
+  return Number(n.toFixed(1));
+}
+function labelBars(){
+  const stride = Math.ceil(days.length / Math.max(2, Math.floor($("bars").clientWidth/43)));
+  [...$("bars").children].forEach((bar,i)=>{
+    bar.lastChild.hidden = (days.length-1-i)%stride !== 0;
+  });
+}
+function chart() {
+  const step = scale(amount(peak));
+  $("grid").innerHTML = Array.from({length:5},(_,i)=>'<div class="guide" style="bottom:'+i*25+'%"><span>'+short(step*i)+'</span></div>').join("");
+  const bars = $("bars"), tip = $("tooltip");
+  bars.replaceChildren();
+  tip.hidden = true;
+  for(const d of days) {
+    const value = amount(d);
+    const el = document.createElement("button");
+    el.className = "bar";
+    el.dataset.date = d.date;
+    el.setAttribute("aria-label",d.date+"，"+fmt(value)+" Tokens");
+    const height = value ? "max(3px, "+value/(step*4)*100+"%)" : "0";
+    const stack = element("i","column");
+    stack.style.height=height;
+    const segments = [];
+    for(const {name} of ranked) {
+      if(filters[group] && name!==filters[group]) continue;
+      const count = amount(part(byDay.get(d.date),name));
+      if(!count) continue;
+      const piece = element("i");
+      piece.style.backgroundColor = colors[group].get(name);
+      piece.style.flexGrow = count;
+      stack.append(piece);
+      segments.push({name,count});
+    }
+    el.append(stack,element("span","",monthDay(d.date)));
+    el.addEventListener("click",()=>choose(d));
+    el.addEventListener("pointerenter",e=>{
+      if (e.pointerType==="touch") return;
+      const title = element("div");
+      title.append(element("b","",monthDay(d.date)),element("b","",fmt(value)));
+      tip.replaceChildren(title);
+      for(const {name,count} of segments) {
+        const line = element("div"), label=element("div","tipName");
+        label.style.setProperty("--accent",colors[group].get(name));
+        label.append(element("i"),document.createTextNode(name));
+        line.append(label,document.createTextNode(fmt(count)));
+        tip.append(line);
+      }
+      tip.hidden=false;
+      const x = el.offsetLeft+(el.offsetWidth-tip.offsetWidth)/2;
+      tip.style.left=Math.max(0,Math.min(x,bars.clientWidth-tip.offsetWidth))+"px";
+      tip.style.bottom=Math.max(0,Math.min(stack.offsetHeight+6,bars.clientHeight-tip.offsetHeight+15))+"px";
+    });
+    el.addEventListener("pointerleave",()=>tip.hidden=true);
+    el.addEventListener("keydown",e=>{
+      const adjacent = e.key==="ArrowRight" ? el.nextElementSibling : e.key==="ArrowLeft" ? el.previousElementSibling : null;
+      if(adjacent){e.preventDefault(); adjacent.focus(); adjacent.click();}
+    });
+    bars.append(el);
+  }
+  labelBars();
+}
+function rows() {
+  $("rows").innerHTML = days.slice().reverse().map(d=>{
+    const values = [amount(d),d.input,d.cached,d.input-d.cached,d.output,d.reasoning];
+    return '<tr data-date="'+d.date+'"><td>'+d.date+'<span>'+dayName(d.date)+'</span></td>'+values.map(v=>"<td>"+fmt(v)+"</td>").join("")+"</tr>";
+  }).join("");
+  $("rows").parentElement.parentElement.scrollTop = 0;
+}
+function render() {
+  const start = period ? end-period+1 : Math.min(earliest,end);
+  days = Array.from({length:end-start+1},(_,i)=>dayAt(start+i));
+  const sameYear = days[0].date.slice(0,4)===days.at(-1).date.slice(0,4);
+  const from = days[0].date.replaceAll("-","/");
+  const to = sameYear ? monthDay(days.at(-1).date) : days.at(-1).date.replaceAll("-","/");
+  show("rangeText",days.length===1 ? from : from+" – "+to);
+  $("dates").setAttribute("aria-pressed",custom);
+  $("reset").hidden = !filters.project && !filters.model;
+  $("back").disabled = !period || start<=earliest;
+  $("forward").disabled = !period || end>=today;
+  document.querySelectorAll("[data-days]").forEach(b=>b.setAttribute("aria-pressed",!custom && Number(b.dataset.days)===period));
+  $("exclude").setAttribute("aria-checked",exclude);
+  const scope = (filters.project || "全部项目")+" · "+(filters.model || "全部模型");
+  show("activeLabel",scope);
+  $("activeLabel").title=scope;
+  show("totalHead",exclude ? "合计（不含缓存）" : "合计");
+  show("chartNote",(exclude ? "未缓存输入 + 输出" : "输入（含缓存）+ 输出") + " · 点击柱形查看当天明细");
+  show("tableMode",scope+" · "+(exclude ? "合计已排除缓存" : "合计含缓存"));
+  comparison();
+  overview();
+  chart();
+  rows();
+  choose(days.find(d=>d.date===selected) || days.at(-1));
+}
+$("back").onclick=()=>{end-=period;render();};
+$("forward").onclick=()=>{end=Math.min(today,end+period);render();};
+$("exclude").onclick=()=>{exclude=!exclude;render();};
+$("reset").onclick=()=>{
+  for(const key of Object.keys(filters)) {
+    filters[key] = $(key).value = "";
+    $(key).title = "全部"+labels[key];
+  }
+  render();
+};
+const isoDate = i => new Date(i*ms).toISOString().slice(0,10);
+const firstOfMonth = indexOfDay(data.today.slice(0,7)+"-01");
+const minDate = isoDate(Math.min(earliest-30,today-90));
+const startInput = $("fromDate"), endInput = $("toDate");
+startInput.min = endInput.min = minDate;
+startInput.max = endInput.max = data.today;
+function setRange(start,finish) {
+  startInput.value = start;
+  endInput.value = finish;
+  endInput.setCustomValidity("");
+}
+$("dates").onclick=()=>{
+  setRange(days[0].date,days.at(-1).date);
+  $("datePicker").showModal();
+};
+for(const button of document.querySelectorAll("[data-close]")) {
+  button.onclick=()=>button.closest("dialog").close();
+}
+for(const button of document.querySelectorAll("[data-quick]")) {
+  button.onclick=()=>{
+    const quick=button.dataset.quick;
+    const start = {today,week:today-(new Date(data.today).getUTCDay()+6)%7,
+      month:firstOfMonth,lastMonth:indexOfDay(isoDate(firstOfMonth-1).slice(0,7)+"-01")}[quick];
+    setRange(isoDate(start),quick==="lastMonth" ? isoDate(firstOfMonth-1) : data.today);
+  };
+}
+$("dateForm").oninput=()=>endInput.setCustomValidity("");
+$("dateForm").onsubmit=e=>{
+  e.preventDefault();
+  if(startInput.value>endInput.value) {
+    endInput.setCustomValidity("结束日期不能早于开始日期");
+    endInput.reportValidity();
+    return;
+  }
+  custom=true;
+  selected=endInput.value;
+  end=indexOfDay(selected);
+  period=end-indexOfDay(startInput.value)+1;
+  $("datePicker").close();
+  render();
+};
+document.querySelectorAll("[data-group]").forEach(b=>b.onclick=()=>{
+  group=b.dataset.group;
+  render();
+});
+document.querySelectorAll("[data-days]").forEach(b=>b.onclick=()=>{
+  custom=false;
+  period=Number(b.dataset.days);
+  end=today;
+  selected=data.today;
+  render();
+});
+function csvLabel(value) {
+  // Project names can contain delimiters or spreadsheet formula prefixes.
+  if(/^[=+@-]/.test(value.trimStart())) value="'"+value;
+  return '"'+value.replaceAll('"','""')+'"';
+}
+function download(byGroup) {
+  const lines = ["日期,项目,模型,输入合计,缓存命中,未缓存输入,输出,推理输出,合计（含缓存）,合计（排除缓存）"];
+  function add(date,project,model,d) {
+    lines.push([date,csvLabel(project || "全部项目"),csvLabel(model || "全部模型"),
+                d.input,d.cached,d.input-d.cached,d.output,d.reasoning,d.total,d.total-d.cached].join(","));
+  }
+  for(const day of days) {
+    if(byGroup) {
+      for(const {name} of ranked) {
+        const values=part(byDay.get(day.date),name);
+        if(values.total) add(day.date,group==="project"?name:filters.project,
+                              group==="model"?name:filters.model,values);
+      }
+    } else add(day.date,filters.project,filters.model,day);
+  }
+  saveFile(new Blob(["\uFEFF",lines.join("\r\n")],{type:"text/csv;charset=utf-8"}),
+           (byGroup?"codex-"+group+"s-":"codex-")+days[0].date+"_"+days.at(-1).date+".csv");
+}
+function saveFile(blob,filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href=url;
+  a.download=filename;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+$("share").onclick=()=>$("shareDialog").showModal();
+$("saveCopy").onclick=()=>{
+  const aliases=new Map(names.project.map((name,i)=>[name,"项目 "+String(i+1).padStart(2,"0")]));
+  const rename = obj => Object.fromEntries(Object.entries(obj).map(([name,value])=>[aliases.get(name),value]));
+  const copy = {...data,anonymous:true,projects:rename(data.projects),
+    days:data.days.map(d=>({...d,projects:rename(d.projects)}))};
+  const doc=template.cloneNode(true);
+  doc.querySelector("#usage").textContent=JSON.stringify(copy).replaceAll("<","\\u003c");
+  saveFile(new Blob(["<!doctype html>\n",doc.outerHTML],{type:"text/html;charset=utf-8"}),
+    "codex-anonymous-"+data.today+".html");
+};
+$("download").onclick=()=>download(false);
+$("exportGroups").onclick=()=>download(true);
+render();
+new ResizeObserver(labelBars).observe($("bars"));
+</script>
+</html>

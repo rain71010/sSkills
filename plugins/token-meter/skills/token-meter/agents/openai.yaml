@@ -1,0 +1,4 @@
+interface:
+  display_name: "Token 悬浮窗"
+  short_description: "查看本机 Codex 实时用量与来源，打开或关闭桌面悬浮窗"
+  default_prompt: "用 $token-meter 查看当前的 Token 消耗速度和来源。"
